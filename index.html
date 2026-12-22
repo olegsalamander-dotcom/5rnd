@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>куда за кофе</title>
-  <link rel="stylesheet" href="./styles.css?v=3" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
   <main class="page">
@@ -24,7 +24,7 @@
         aria-expanded="false"
         aria-controls="panelBody"
       >
-        <span id="togglePanelLabel">Открыть список и ввод</span>
+        <span id="togglePanelLabel">Открыть список</span>
         <span class="muted">Точек: <span id="count">0</span></span>
       </button>
 
@@ -103,14 +103,16 @@
     const setIoStatus = (msg) => { document.getElementById("ioStatus").textContent = msg; };
     const setFormStatus = (msg) => { document.getElementById("formStatus").textContent = msg; };
 
+    const pageEl = document.querySelector(".page");
     const togglePanelBtn = document.getElementById("togglePanelBtn");
     const togglePanelLabel = document.getElementById("togglePanelLabel");
     const panelBody = document.getElementById("panelBody");
 
     function setPanelOpen(isOpen) {
       panelBody.hidden = !isOpen;
+      pageEl.classList.toggle("is-open", isOpen);
       togglePanelBtn.setAttribute("aria-expanded", String(isOpen));
-      togglePanelLabel.textContent = isOpen ? "Скрыть список и ввод" : "Открыть список и ввод";
+      togglePanelLabel.textContent = isOpen ? "Скрыть список" : "Открыть список";
     }
 
     togglePanelBtn.addEventListener("click", () => {
