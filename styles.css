@@ -29,25 +29,27 @@ body {
 .page {
   width: 100%;
   max-width: 560px;
-  min-height: 100dvh;
   margin: 0 auto;
-  padding: 20px 12px 32px;
+  padding: 28px 14px 40px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 16px;
+  align-items: center;
+  gap: 14px;
 }
 
 .hero {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   gap: 12px;
-  padding: 18px 14px;
+  padding: 20px 14px;
 }
 
 h1 {
+  width: 100%;
+  text-align: center;
   font-size: 16px;
   font-weight: 700;
   margin: 0;
@@ -71,37 +73,42 @@ h1 {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  align-items: center;
 }
 
 .pick-title { font-size: 13.5px; font-weight: 700; }
 .muted { color: var(--muted); font-size: 10px; }
 
-.panel-spoiler {
+.panel-wrap {
   width: 100%;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.panel-toggle {
-  list-style: none;
-  cursor: pointer;
-  padding: 9px 12px;
+.panel-toggle-btn {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding: 9px 12px;
   font-size: 11px;
   font-weight: 600;
-  user-select: none;
+  border-radius: 4px;
+  background: var(--surface);
 }
 
-.panel-toggle::-webkit-details-marker { display: none; }
-.panel-toggle:hover { background: var(--surface); }
+.panel-toggle-btn[aria-expanded="true"] {
+  border-color: var(--border-strong);
+  background: var(--bg);
+}
 
 .panel-body {
   padding: 12px;
-  border-top: 1px solid var(--border);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
 }
 
 .row { display: flex; gap: 6px; flex-wrap: wrap; }
