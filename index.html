@@ -9,22 +9,18 @@
 <body>
   <div class="sticky-top">
     <div class="header-row">
-      <h1>Кофе-рандомайзер: Пятёрочка</h1>
-      <div class="row">
-        <button class="primary" id="spinBtn" type="button">Крутить на обед</button>
-        <button id="clearHistoryBtn" type="button" title="Сбросить историю анти-повтора">Сброс</button>
-      </div>
+      <h1>Пятёрочка-рандомайзер</h1>
+      <button class="primary" id="spinBtn" type="button">Крутить на обед</button>
     </div>
     <div class="pick-box">
       <div id="result" class="muted">Нажмите «Крутить на обед», чтобы выбрать точку.</div>
-      <div id="historyView" class="muted history-line"></div>
     </div>
   </div>
 
   <div class="section">
     <form id="addForm" class="add-form">
-      <input id="nameInput" type="text" placeholder="Название (напр. У парка)" required />
-      <input id="addrInput" type="text" placeholder="Адрес (напр. ул. Пушкинская, 120)" required />
+      <input id="nameInput" type="text" placeholder="Название" required />
+      <input id="addrInput" type="text" placeholder="Адрес" required />
       <button id="addBtn" type="submit">Добавить</button>
     </form>
     <div id="formStatus" class="muted status-bar"></div>
@@ -45,7 +41,7 @@
       <input id="fileInput" type="file" accept="application/json,.json" hidden />
       <span id="ioStatus" class="muted status-msg"></span>
     </div>
-    <textarea id="ioArea" placeholder='[{"name":"У парка","addr":"ул. Пушкинская, 120"}]'></textarea>
+    <textarea id="ioArea" placeholder='[{"name":"...","addr":"..."}]'></textarea>
     <div class="row import-actions" id="importActions">
       <button id="applyPasteBtn" type="button">Применить JSON</button>
       <button id="cancelPasteBtn" type="button">Отмена</button>
@@ -54,8 +50,6 @@
 
   <script>
     const STORES_KEY = "pyaterochka_table_v1";
-    const RECENT_KEY = "pyaterochka_recent_v1";
-    const COOLDOWN = 3;
 
     const DEFAULT_STORES = [
       { id: "1", name: "Центральная", addr: "ул. Пушкинская, 100" },
@@ -89,33 +83,11 @@
       localStorage.setItem(STORES_KEY, JSON.stringify(list));
     }
 
-    function loadRecent() {
-      try {
-        const raw = localStorage.getItem(RECENT_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
-    }
-
-    function saveRecent(list) {
-      recent = list.slice(-COOLDOWN);
-      localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
-    }
-
     let stores = loadStores();
-    let recent = loadRecent();
     let editingId = null;
 
     const setIoStatus = (msg) => { document.getElementById("ioStatus").textContent = msg; };
     const setFormStatus = (msg) => { document.getElementById("formStatus").textContent = msg; };
-
-    function renderHistory() {
-      const names = recent.map(id => stores.find(s => s.id === id)?.name).filter(Boolean);
-      document.getElementById("historyView").textContent =
-        names.length ? `Пропуск недавних (${COOLDOWN}): ${names.join(", ")}` : "История анти-повтора пуста.";
-    }
 
     function renderTable() {
       document.getElementById("count").textContent = String(stores.length);
@@ -132,8 +104,8 @@
               <td><input class="edit-input" id="editAddr" type="text" value="${escapeHtml(s.addr)}" /></td>
               <td class="actions-cell">
                 <div class="actions-wrap">
-                  <button class="icon-btn" data-save="${escapeHtml(s.id)}" type="button">Сохранить</button>
-                  <button class="icon-btn" data-cancel="1" type="button">Отмена</button>
+                  <button class="icon-btn" data-save="${escapeHtml(s.id)}" type="button" title="Сохранить">✓</button>
+                  <button class="icon-btn" data-cancel="1" type="button" title="Отмена">×</button>
                 </div>
               </td>
             </tr>
@@ -154,11 +126,6 @@
       }).join("");
     }
 
-    function renderAll() {
-      renderTable();
-      renderHistory();
-    }
-
     function importStoresList(rawText) {
       const parsed = JSON.parse(rawText);
       if (!Array.isArray(parsed)) throw new Error("Ожидался JSON-массив");
@@ -177,7 +144,7 @@
       stores = [...stores, ...toAdd];
       saveStores(stores);
       editingId = null;
-      renderAll();
+      renderTable();
       setIoStatus(toAdd.length ? `Добавлено точек: ${toAdd.length}` : "Новых точек нет (все уже в списке)");
     }
 
@@ -227,7 +194,7 @@
         stores = stores.map(s => (s.id === id ? { ...s, name, addr } : s));
         saveStores(stores);
         editingId = null;
-        renderAll();
+        renderTable();
         return;
       }
 
@@ -239,8 +206,7 @@
         stores = stores.filter(s => s.id !== id);
         if (editingId === id) editingId = null;
         saveStores(stores);
-        saveRecent(recent.filter(x => x !== id));
-        renderAll();
+        renderTable();
       }
     });
 
@@ -250,17 +216,12 @@
         out.innerHTML = `<span class="muted">Сначала добавьте хотя бы одну точку.</span>`;
         return;
       }
-      const pool = stores.filter(s => !recent.includes(s.id));
-      const candidates = pool.length ? pool : stores;
-      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
-      saveRecent([...recent.filter(id => id !== chosen.id), chosen.id]);
-
+      const chosen = stores[Math.floor(Math.random() * stores.length)];
       const mapUrl = `https://yandex.ru/maps/?text=${encodeURIComponent("Пятёрочка " + chosen.addr)}`;
       out.innerHTML = `
         <div class="pick-title">${escapeHtml(chosen.name)}</div>
         <div>${escapeHtml(chosen.addr)} · <a href="${mapUrl}" target="_blank" rel="noopener">Яндекс Карты</a></div>
       `;
-      renderHistory();
     });
 
     const ioArea = document.getElementById("ioArea");
@@ -274,7 +235,7 @@
       ioArea.value = json;
       try {
         await navigator.clipboard.writeText(json);
-        setIoStatus("JSON скопирован в буфер");
+        setIoStatus("JSON скопирован");
       } catch {
         ioArea.select();
         setIoStatus("Скопируйте из поля ниже");
@@ -334,12 +295,7 @@
       }
     });
 
-    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
-      saveRecent([]);
-      renderHistory();
-    });
-
-    renderAll();
+    renderTable();
   </script>
 </body>
 </html>
