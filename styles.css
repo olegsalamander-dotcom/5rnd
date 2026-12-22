@@ -28,23 +28,29 @@ body {
 
 .page {
   width: 100%;
-  max-width: 560px;
+  max-width: 440px;
+  min-height: 100dvh;
   margin: 0 auto;
-  padding: 28px 14px 40px;
+  padding: 24px 14px 36px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 14px;
+  justify-content: center;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.page.is-open {
+  justify-content: flex-start;
 }
 
 .hero {
   width: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   text-align: center;
-  gap: 12px;
-  padding: 20px 14px;
+  gap: 10px;
+  padding: 12px 0;
 }
 
 h1 {
@@ -58,7 +64,6 @@ h1 {
 
 .spin-btn {
   width: 100%;
-  max-width: 280px;
   padding: 10px 16px;
   font-size: 12px;
 }
@@ -69,7 +74,7 @@ h1 {
   border-radius: 4px;
   padding: 12px 14px;
   background: var(--surface);
-  min-height: 60px;
+  min-height: 64px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -105,6 +110,7 @@ h1 {
 }
 
 .panel-body {
+  width: 100%;
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -154,6 +160,7 @@ button.primary {
 button.primary:hover { opacity: 0.92; background: var(--accent); }
 
 .add-form {
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -169,6 +176,7 @@ button.primary:hover { opacity: 0.92; background: var(--accent); }
 .status-bar { min-height: 15px; margin-top: 4px; }
 
 .table-wrap {
+  width: 100%;
   margin-top: 8px;
   overflow-x: auto;
 }
@@ -196,6 +204,7 @@ th, td {
 th { font-size: 10px; color: var(--muted); font-weight: 600; }
 
 .toolbar {
+  width: 100%;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
