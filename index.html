@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Пятёрочка-рандомайзер</title>
+  <title>куда за кофе</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div class="sticky-top">
     <div class="header-row">
-      <h1>Пятёрочка-рандомайзер</h1>
+      <h1>куда за кофе</h1>
       <button class="primary" id="spinBtn" type="button">Крутить на обед</button>
     </div>
     <div class="pick-box">
@@ -25,13 +25,20 @@
     </form>
     <div id="formStatus" class="muted status-bar"></div>
 
-    <div class="muted count-line">Точек в списке: <span id="count">0</span></div>
-    <table>
-      <thead>
-        <tr><th>Название</th><th>Адрес</th><th></th></tr>
-      </thead>
-      <tbody id="tbody"></tbody>
-    </table>
+    <details class="table-spoiler" id="tableSpoiler">
+      <summary class="spoiler-toggle" id="toggleTableBtn">
+        <span>Показать таблицу</span>
+        <span class="muted">Точек: <span id="count">0</span></span>
+      </summary>
+      <div class="spoiler-body">
+        <table>
+          <thead>
+            <tr><th>Название</th><th>Адрес</th><th></th></tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </details>
 
     <div class="toolbar">
       <button id="copyJsonBtn" type="button">Копировать JSON</button>
@@ -39,8 +46,8 @@
       <button id="downloadJsonBtn" type="button">Скачать .json</button>
       <button id="uploadJsonBtn" type="button">Загрузить .json</button>
       <input id="fileInput" type="file" accept="application/json,.json" hidden />
-      <span id="ioStatus" class="muted status-msg"></span>
     </div>
+    <div id="ioStatus" class="muted status-msg"></div>
     <textarea id="ioArea" placeholder='[{"name":"...","addr":"..."}]'></textarea>
     <div class="row import-actions" id="importActions">
       <button id="applyPasteBtn" type="button">Применить JSON</button>
@@ -49,7 +56,7 @@
   </div>
 
   <script>
-    const STORES_KEY = "pyaterochka_table_v1";
+    const STORES_KEY = "kuda_za_kofe_table_v1";
 
     const DEFAULT_STORES = [
       { id: "1", name: "Центральная", addr: "ул. Пушкинская, 100" },
@@ -88,6 +95,13 @@
 
     const setIoStatus = (msg) => { document.getElementById("ioStatus").textContent = msg; };
     const setFormStatus = (msg) => { document.getElementById("formStatus").textContent = msg; };
+
+    const spoilerEl = document.getElementById("tableSpoiler");
+    const toggleLabelEl = document.querySelector("#toggleTableBtn span:first-child");
+    function syncSpoilerLabel() {
+      toggleLabelEl.textContent = spoilerEl.open ? "Скрыть таблицу" : "Показать таблицу";
+    }
+    spoilerEl.addEventListener("toggle", syncSpoilerLabel);
 
     function renderTable() {
       document.getElementById("count").textContent = String(stores.length);
@@ -217,7 +231,7 @@
         return;
       }
       const chosen = stores[Math.floor(Math.random() * stores.length)];
-      const mapUrl = `https://yandex.ru/maps/?text=${encodeURIComponent("Пятёрочка " + chosen.addr)}`;
+      const mapUrl = `https://yandex.ru/maps/?text=${encodeURIComponent("кофе " + chosen.addr)}`;
       out.innerHTML = `
         <div class="pick-title">${escapeHtml(chosen.name)}</div>
         <div>${escapeHtml(chosen.addr)} · <a href="${mapUrl}" target="_blank" rel="noopener">Яндекс Карты</a></div>
@@ -274,7 +288,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "pyaterochka-stores.json";
+      a.download = "kuda-za-kofe.json";
       a.click();
       URL.revokeObjectURL(url);
       setIoStatus("Файл скачан");
@@ -295,6 +309,7 @@
       }
     });
 
+    syncSpoilerLabel();
     renderTable();
   </script>
 </body>
