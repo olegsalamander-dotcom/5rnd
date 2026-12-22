@@ -147,7 +147,8 @@ h1 {
 
 .row { display: flex; gap: 6px; flex-wrap: wrap; }
 
-input {
+input,
+select {
   width: 100%;
   min-width: 0;
   padding: 7px 9px;
@@ -159,7 +160,9 @@ input {
   border-radius: 4px;
 }
 
-input:focus, textarea:focus {
+input:focus,
+select:focus,
+textarea:focus {
   outline: none;
   border-color: var(--border-strong);
 }
@@ -176,7 +179,8 @@ button {
   white-space: nowrap;
 }
 
-button:hover { border-color: var(--border-strong); background: var(--surface); }
+button:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 button.primary {
   background: var(--accent);
@@ -185,7 +189,7 @@ button.primary {
   font-weight: 700;
 }
 
-button.primary:hover { opacity: 0.92; background: var(--accent); }
+button.primary:hover:not(:disabled) { opacity: 0.92; background: var(--accent); }
 
 .add-form {
   width: 100%;
@@ -209,12 +213,33 @@ button.primary:hover { opacity: 0.92; background: var(--accent); }
   overflow-x: auto;
 }
 
+.table-footer {
+  width: 100%;
+  margin-top: 8px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.danger-btn {
+  border-color: #e2bebe;
+  color: var(--danger);
+  font-weight: 600;
+  background: var(--panel-bg);
+}
+
+.danger-btn:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: #fdf5f5;
+}
+
 .actions-cell { width: 1%; white-space: nowrap; }
 .actions-wrap { display: inline-flex; gap: 4px; align-items: center; }
 .icon-btn { padding: 2px 6px; font-size: 10.5px; line-height: 1.25; }
 .icon-btn.danger { border-color: #e2bebe; color: var(--danger); font-weight: 700; }
-.icon-btn.danger:hover { border-color: var(--danger); background: #fdf5f5; }
+.icon-btn.danger:hover:not(:disabled) { border-color: var(--danger); background: #fdf5f5; }
+.edit-select,
 .edit-input { padding: 4px 6px; font-size: 10.5px; }
+.edit-select + .edit-input { margin-top: 4px; }
 
 table {
   width: 100%;
