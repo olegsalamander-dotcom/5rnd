@@ -57,10 +57,11 @@ body {
 h1 {
   width: 100%;
   text-align: center;
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 36px;
+  font-weight: 800;
   margin: 0;
-  letter-spacing: -0.01em;
+  line-height: 0.96;
+  letter-spacing: 0.04em;
 }
 
 .filter-bar {
@@ -107,9 +108,17 @@ h1 {
   flex-direction: column;
   justify-content: center;
   align-items: center;
+  gap: 3px;
 }
 
 .pick-title { font-size: 13.5px; font-weight: 700; }
+.map-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 10.5px;
+}
 .muted { color: var(--muted); font-size: 10px; }
 
 .panel-wrap {
