@@ -4,12 +4,12 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>куда за кофе</title>
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body>
   <main class="page">
     <section class="hero">
-      <h1>куда за кофе</h1>
+      <h1>КУДА<br />ЗА<br />КОФЕ</h1>
       <div class="filter-bar" id="filterBar" role="group" aria-label="Фильтр по магазину"></div>
       <button class="primary spin-btn" id="spinBtn" type="button">Крутить на обед</button>
       <div class="pick-box">
@@ -48,6 +48,7 @@
         </div>
 
         <div class="table-footer">
+          <button id="resetJsonBtn" type="button">Сбросить к JSON</button>
           <button id="clearAllBtn" class="danger-btn" type="button">Очистить список</button>
         </div>
 
@@ -69,11 +70,12 @@
   </main>
 
   <script>
-    const STORES_KEY = "kuda_za_kofe_table_v1";
+    const STORES_URL = "./stores.json?v=1";
+    const LOCAL_STORES_KEY = "kuda_za_kofe_local_v1";
     const CUSTOM_OPTION_VALUE = "__custom__";
     const BASE_STORE_NAMES = ["Пятёрочка", "Магнит"];
 
-    const DEFAULT_STORES = [
+    const FALLBACK_STORES = [
       { id: "1", name: "Пятёрочка", addr: "ул. Пушкинская, 100" },
       { id: "2", name: "Магнит", addr: "ул. Ленина, 42" }
     ];
@@ -84,30 +86,53 @@
 
     const normalizeName = (s) => String(s).trim().toLowerCase();
 
-    function loadStores() {
+    function normalizeList(raw, prefix = "s") {
+      if (!Array.isArray(raw)) return [];
+      return raw
+        .filter(x => x && typeof x.name === "string" && typeof x.addr === "string")
+        .map((x, i) => ({
+          id: String(x.id || `${prefix}-${i}-${Date.now()}`),
+          name: x.name.trim(),
+          addr: x.addr.trim()
+        }))
+        .filter(x => x.name && x.addr);
+    }
+
+    function loadLocalOverride() {
       try {
-        const raw = localStorage.getItem(STORES_KEY);
-        if (!raw) return DEFAULT_STORES.map(x => ({ ...x }));
+        const raw = localStorage.getItem(LOCAL_STORES_KEY);
+        if (raw === null) return null;
         const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) return DEFAULT_STORES.map(x => ({ ...x }));
-        return parsed
-          .filter(x => x && typeof x.name === "string" && typeof x.addr === "string")
-          .map((x, i) => ({
-            id: String(x.id || `s-${i}-${Date.now()}`),
-            name: x.name.trim(),
-            addr: x.addr.trim()
-          }))
-          .filter(x => x.name && x.addr);
+        if (!Array.isArray(parsed)) return null;
+        return normalizeList(parsed, "loc");
       } catch {
-        return DEFAULT_STORES.map(x => ({ ...x }));
+        return null;
       }
     }
 
-    function saveStores(list) {
-      localStorage.setItem(STORES_KEY, JSON.stringify(list));
+    function saveLocalOverride(list) {
+      localStorage.setItem(LOCAL_STORES_KEY, JSON.stringify(list));
     }
 
-    let stores = loadStores();
+    function clearLocalOverride() {
+      localStorage.removeItem(LOCAL_STORES_KEY);
+    }
+
+    async function fetchRemoteStores() {
+      try {
+        const res = await fetch(STORES_URL, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const list = normalizeList(data, "json");
+        return list.length ? list : FALLBACK_STORES.map(x => ({ ...x }));
+      } catch {
+        return FALLBACK_STORES.map(x => ({ ...x }));
+      }
+    }
+
+    let remoteStores = FALLBACK_STORES.map(x => ({ ...x }));
+    let stores = [];
+    let hasLocalOverride = false;
     let editingId = null;
     let activeFilter = "all";
 
@@ -123,6 +148,7 @@
     const nameCustomInput = document.getElementById("nameCustomInput");
     const addrInput = document.getElementById("addrInput");
     const clearAllBtn = document.getElementById("clearAllBtn");
+    const resetJsonBtn = document.getElementById("resetJsonBtn");
 
     function setPanelOpen(isOpen) {
       panelBody.hidden = !isOpen;
@@ -205,10 +231,11 @@
     function renderTable() {
       document.getElementById("count").textContent = String(stores.length);
       clearAllBtn.disabled = stores.length === 0;
+      resetJsonBtn.disabled = !hasLocalOverride;
 
       const tbody = document.getElementById("tbody");
       if (!stores.length) {
-        tbody.innerHTML = `<tr><td colspan="3" class="muted">Список пуст — добавьте точку выше.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="3" class="muted">Список пуст — добавьте точку выше или нажмите «Сбросить к JSON».</td></tr>`;
         return;
       }
 
@@ -261,6 +288,14 @@
       renderTable();
     }
 
+    function commitLocalStores(nextList, statusText = "") {
+      stores = nextList;
+      hasLocalOverride = true;
+      saveLocalOverride(stores);
+      renderAll();
+      if (statusText) setFormStatus(statusText);
+    }
+
     filterBar.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-filter]");
       if (!btn) return;
@@ -271,22 +306,13 @@
     function importStoresList(rawText) {
       const parsed = JSON.parse(rawText);
       if (!Array.isArray(parsed)) throw new Error("Ожидался JSON-массив");
-      const normalized = parsed
-        .filter(x => x && typeof x.name === "string" && typeof x.addr === "string")
-        .map((x, idx) => ({
-          id: String(x.id || `imp-${Date.now()}-${idx}`),
-          name: x.name.trim(),
-          addr: x.addr.trim()
-        }))
-        .filter(x => x.name && x.addr);
+      const normalized = normalizeList(parsed, "imp");
       if (!normalized.length) throw new Error("Нет валидных записей с name и addr");
 
       const existingKeys = new Set(stores.map(s => `${normalizeName(s.name)}|${normalizeName(s.addr)}`));
       const toAdd = normalized.filter(x => !existingKeys.has(`${normalizeName(x.name)}|${normalizeName(x.addr)}`));
-      stores = [...stores, ...toAdd];
-      saveStores(stores);
       editingId = null;
-      renderAll();
+      commitLocalStores([...stores, ...toAdd]);
       setIoStatus(toAdd.length ? `Добавлено точек: ${toAdd.length}` : "Новых точек нет (все уже в списке)");
     }
 
@@ -297,17 +323,15 @@
       const addr = addrInput.value.trim();
       if (!name || !addr) return;
 
-      stores.push({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        name,
-        addr
-      });
-      saveStores(stores);
+      const nextList = [
+        ...stores,
+        { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, name, addr }
+      ];
       addrInput.value = "";
       nameCustomInput.value = "";
+      commitLocalStores(nextList, "Добавлено локально.");
       renderAll(name);
       addrInput.focus();
-      setFormStatus("Добавлено.");
     });
 
     const tbodyEl = document.getElementById("tbody");
@@ -346,9 +370,9 @@
         const addr = document.getElementById("editAddr")?.value.trim() || "";
         if (!name || !addr) return alert("Заполните название и адрес");
 
-        stores = stores.map(s => (s.id === id ? { ...s, name, addr } : s));
-        saveStores(stores);
+        const nextList = stores.map(s => (s.id === id ? { ...s, name, addr } : s));
         editingId = null;
+        commitLocalStores(nextList, "Сохранено локально.");
         renderAll(name);
         return;
       }
@@ -358,23 +382,31 @@
         const id = delBtn.getAttribute("data-del");
         if (!confirm("Удалить точку из списка?")) return;
 
-        stores = stores.filter(s => s.id !== id);
+        const nextList = stores.filter(s => s.id !== id);
         if (editingId === id) editingId = null;
-        saveStores(stores);
-        renderAll();
+        commitLocalStores(nextList, "Удалено локально.");
       }
+    });
+
+    resetJsonBtn.addEventListener("click", async () => {
+      if (!confirm("Сбросить локальные изменения и загрузить общий stores.json?")) return;
+      clearLocalOverride();
+      hasLocalOverride = false;
+      editingId = null;
+      activeFilter = "all";
+      remoteStores = await fetchRemoteStores();
+      stores = remoteStores.map(x => ({ ...x }));
+      renderAll();
+      setFormStatus("Загружен общий stores.json.");
     });
 
     clearAllBtn.addEventListener("click", () => {
       if (!stores.length) return;
-      if (!confirm(`Удалить все точки из списка (${stores.length})?`)) return;
+      if (!confirm(`Удалить все точки из локального списка (${stores.length})?`)) return;
 
-      stores = [];
       editingId = null;
       activeFilter = "all";
-      saveStores(stores);
-      renderAll();
-      setFormStatus("Список очищен.");
+      commitLocalStores([], "Локальный список очищен.");
     });
 
     document.getElementById("spinBtn").addEventListener("click", () => {
@@ -452,7 +484,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "kuda-za-kofe.json";
+      a.download = "stores.json";
       a.click();
       URL.revokeObjectURL(url);
       setIoStatus("Файл скачан");
@@ -473,7 +505,18 @@
       }
     });
 
-    renderAll();
+    (async () => {
+      remoteStores = await fetchRemoteStores();
+      const localOverride = loadLocalOverride();
+      if (localOverride !== null) {
+        hasLocalOverride = true;
+        stores = localOverride;
+      } else {
+        hasLocalOverride = false;
+        stores = remoteStores.map(x => ({ ...x }));
+      }
+      renderAll();
+    })();
   </script>
 </body>
 </html>
