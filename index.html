@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>куда за кофе</title>
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
   <main class="page">
@@ -31,8 +31,8 @@
 
       <div class="panel-body" id="panelBody" hidden>
         <form id="addForm" class="add-form">
-          <input id="nameInput" type="text" list="storeNames" placeholder="Название" required />
-          <datalist id="storeNames"></datalist>
+          <select id="nameSelect" aria-label="Название магазина"></select>
+          <input id="nameCustomInput" type="text" placeholder="Новое название (например, КБ)" hidden />
           <input id="addrInput" type="text" placeholder="Адрес" required />
           <button id="addBtn" type="submit">Добавить</button>
         </form>
@@ -45,6 +45,10 @@
             </thead>
             <tbody id="tbody"></tbody>
           </table>
+        </div>
+
+        <div class="table-footer">
+          <button id="clearAllBtn" class="danger-btn" type="button">Очистить список</button>
         </div>
 
         <div class="toolbar">
@@ -66,6 +70,8 @@
 
   <script>
     const STORES_KEY = "kuda_za_kofe_table_v1";
+    const CUSTOM_OPTION_VALUE = "__custom__";
+    const BASE_STORE_NAMES = ["Пятёрочка", "Магнит"];
 
     const DEFAULT_STORES = [
       { id: "1", name: "Пятёрочка", addr: "ул. Пушкинская, 100" },
@@ -113,7 +119,10 @@
     const togglePanelLabel = document.getElementById("togglePanelLabel");
     const panelBody = document.getElementById("panelBody");
     const filterBar = document.getElementById("filterBar");
-    const storeNamesList = document.getElementById("storeNames");
+    const nameSelect = document.getElementById("nameSelect");
+    const nameCustomInput = document.getElementById("nameCustomInput");
+    const addrInput = document.getElementById("addrInput");
+    const clearAllBtn = document.getElementById("clearAllBtn");
 
     function setPanelOpen(isOpen) {
       panelBody.hidden = !isOpen;
@@ -126,8 +135,11 @@
       setPanelOpen(panelBody.hidden);
     });
 
-    function getUniqueStoreNames() {
+    function getStoreNameOptions() {
       const map = new Map();
+      for (const label of BASE_STORE_NAMES) {
+        map.set(normalizeName(label), label);
+      }
       for (const s of stores) {
         const key = normalizeName(s.name);
         if (key && !map.has(key)) {
@@ -137,8 +149,43 @@
       return Array.from(map.entries()).map(([key, label]) => ({ key, label }));
     }
 
+    function syncNameSelect(preferredValue = null) {
+      const options = getStoreNameOptions();
+      const currentValue = preferredValue ?? (nameSelect.value || options[0]?.label || "");
+      const isCustom = currentValue === CUSTOM_OPTION_VALUE;
+
+      nameSelect.innerHTML = [
+        ...options.map(o => `<option value="${escapeHtml(o.label)}">${escapeHtml(o.label)}</option>`),
+        `<option value="${CUSTOM_OPTION_VALUE}">+ Своё название...</option>`
+      ].join("");
+
+      if (isCustom) {
+        nameSelect.value = CUSTOM_OPTION_VALUE;
+        nameCustomInput.hidden = false;
+        nameCustomInput.required = true;
+      } else {
+        const matched = options.find(o => normalizeName(o.label) === normalizeName(currentValue));
+        nameSelect.value = matched ? matched.label : (options[0]?.label || CUSTOM_OPTION_VALUE);
+        const stillCustom = nameSelect.value === CUSTOM_OPTION_VALUE;
+        nameCustomInput.hidden = !stillCustom;
+        nameCustomInput.required = stillCustom;
+        if (!stillCustom) nameCustomInput.value = "";
+      }
+    }
+
+    nameSelect.addEventListener("change", () => {
+      const isCustom = nameSelect.value === CUSTOM_OPTION_VALUE;
+      nameCustomInput.hidden = !isCustom;
+      nameCustomInput.required = isCustom;
+      if (isCustom) {
+        nameCustomInput.focus();
+      } else {
+        nameCustomInput.value = "";
+      }
+    });
+
     function renderFilters() {
-      const options = getUniqueStoreNames();
+      const options = getStoreNameOptions();
       const validKeys = new Set(options.map(o => o.key));
       if (activeFilter !== "all" && !validKeys.has(activeFilter)) {
         activeFilter = "all";
@@ -153,23 +200,36 @@
       ];
 
       filterBar.innerHTML = buttons.join("");
-      storeNamesList.innerHTML = options
-        .map(o => `<option value="${escapeHtml(o.label)}"></option>`)
-        .join("");
     }
 
     function renderTable() {
       document.getElementById("count").textContent = String(stores.length);
+      clearAllBtn.disabled = stores.length === 0;
+
       const tbody = document.getElementById("tbody");
       if (!stores.length) {
         tbody.innerHTML = `<tr><td colspan="3" class="muted">Список пуст — добавьте точку выше.</td></tr>`;
         return;
       }
+
+      const options = getStoreNameOptions();
       tbody.innerHTML = stores.map(s => {
         if (s.id === editingId) {
+          const hasInOptions = options.some(o => normalizeName(o.label) === normalizeName(s.name));
+          const selectOpts = [
+            ...options.map(o => {
+              const selected = hasInOptions && normalizeName(o.label) === normalizeName(s.name) ? " selected" : "";
+              return `<option value="${escapeHtml(o.label)}"${selected}>${escapeHtml(o.label)}</option>`;
+            }),
+            `<option value="${CUSTOM_OPTION_VALUE}"${!hasInOptions ? " selected" : ""}>+ Своё название...</option>`
+          ].join("");
+
           return `
             <tr>
-              <td><input class="edit-input" id="editName" type="text" list="storeNames" value="${escapeHtml(s.name)}" /></td>
+              <td>
+                <select class="edit-select" id="editNameSelect">${selectOpts}</select>
+                <input class="edit-input" id="editNameCustom" type="text" placeholder="Своё название" value="${!hasInOptions ? escapeHtml(s.name) : ""}" ${hasInOptions ? "hidden" : ""} />
+              </td>
               <td><input class="edit-input" id="editAddr" type="text" value="${escapeHtml(s.addr)}" /></td>
               <td class="actions-cell">
                 <div class="actions-wrap">
@@ -195,8 +255,9 @@
       }).join("");
     }
 
-    function renderAll() {
+    function renderAll(preferredSelectValue = null) {
       renderFilters();
+      syncNameSelect(preferredSelectValue);
       renderTable();
     }
 
@@ -231,10 +292,9 @@
 
     document.getElementById("addForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const nameEl = document.getElementById("nameInput");
-      const addrEl = document.getElementById("addrInput");
-      const name = nameEl.value.trim();
-      const addr = addrEl.value.trim();
+      const isCustom = nameSelect.value === CUSTOM_OPTION_VALUE;
+      const name = (isCustom ? nameCustomInput.value : nameSelect.value).trim();
+      const addr = addrInput.value.trim();
       if (!name || !addr) return;
 
       stores.push({
@@ -243,19 +303,31 @@
         addr
       });
       saveStores(stores);
-      nameEl.value = "";
-      addrEl.value = "";
-      nameEl.focus();
-      renderAll();
+      addrInput.value = "";
+      nameCustomInput.value = "";
+      renderAll(name);
+      addrInput.focus();
       setFormStatus("Добавлено.");
     });
 
-    document.getElementById("tbody").addEventListener("click", (e) => {
+    const tbodyEl = document.getElementById("tbody");
+
+    tbodyEl.addEventListener("change", (e) => {
+      if (e.target.id === "editNameSelect") {
+        const customEl = document.getElementById("editNameCustom");
+        if (!customEl) return;
+        const isCustom = e.target.value === CUSTOM_OPTION_VALUE;
+        customEl.hidden = !isCustom;
+        if (isCustom) customEl.focus();
+      }
+    });
+
+    tbodyEl.addEventListener("click", (e) => {
       const editBtn = e.target.closest("[data-edit]");
       if (editBtn) {
         editingId = editBtn.getAttribute("data-edit");
         renderTable();
-        document.getElementById("editName")?.focus();
+        document.getElementById("editNameSelect")?.focus();
         return;
       }
 
@@ -268,14 +340,16 @@
       const saveBtn = e.target.closest("[data-save]");
       if (saveBtn) {
         const id = saveBtn.getAttribute("data-save");
-        const name = document.getElementById("editName")?.value.trim() || "";
+        const selVal = document.getElementById("editNameSelect")?.value || "";
+        const customVal = document.getElementById("editNameCustom")?.value || "";
+        const name = (selVal === CUSTOM_OPTION_VALUE ? customVal : selVal).trim();
         const addr = document.getElementById("editAddr")?.value.trim() || "";
         if (!name || !addr) return alert("Заполните название и адрес");
 
         stores = stores.map(s => (s.id === id ? { ...s, name, addr } : s));
         saveStores(stores);
         editingId = null;
-        renderAll();
+        renderAll(name);
         return;
       }
 
@@ -289,6 +363,18 @@
         saveStores(stores);
         renderAll();
       }
+    });
+
+    clearAllBtn.addEventListener("click", () => {
+      if (!stores.length) return;
+      if (!confirm(`Удалить все точки из списка (${stores.length})?`)) return;
+
+      stores = [];
+      editingId = null;
+      activeFilter = "all";
+      saveStores(stores);
+      renderAll();
+      setFormStatus("Список очищен.");
     });
 
     document.getElementById("spinBtn").addEventListener("click", () => {
