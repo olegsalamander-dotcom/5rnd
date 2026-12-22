@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>куда за кофе</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=3" />
 </head>
 <body>
   <main class="page">
@@ -16,13 +16,19 @@
       </div>
     </section>
 
-    <details class="panel-spoiler" id="manageSpoiler">
-      <summary class="panel-toggle" id="togglePanelBtn">
-        <span>Настроить список</span>
+    <section class="panel-wrap">
+      <button
+        class="panel-toggle-btn"
+        id="togglePanelBtn"
+        type="button"
+        aria-expanded="false"
+        aria-controls="panelBody"
+      >
+        <span id="togglePanelLabel">Открыть список и ввод</span>
         <span class="muted">Точек: <span id="count">0</span></span>
-      </summary>
+      </button>
 
-      <div class="panel-body">
+      <div class="panel-body" id="panelBody" hidden>
         <form id="addForm" class="add-form">
           <input id="nameInput" type="text" placeholder="Название" required />
           <input id="addrInput" type="text" placeholder="Адрес" required />
@@ -53,7 +59,7 @@
           <button id="cancelPasteBtn" type="button">Отмена</button>
         </div>
       </div>
-    </details>
+    </section>
   </main>
 
   <script>
@@ -97,12 +103,19 @@
     const setIoStatus = (msg) => { document.getElementById("ioStatus").textContent = msg; };
     const setFormStatus = (msg) => { document.getElementById("formStatus").textContent = msg; };
 
-    const spoilerEl = document.getElementById("manageSpoiler");
-    const toggleLabelEl = document.querySelector("#togglePanelBtn span:first-child");
-    function syncSpoilerLabel() {
-      toggleLabelEl.textContent = spoilerEl.open ? "Скрыть список и ввод" : "Открыть список и ввод";
+    const togglePanelBtn = document.getElementById("togglePanelBtn");
+    const togglePanelLabel = document.getElementById("togglePanelLabel");
+    const panelBody = document.getElementById("panelBody");
+
+    function setPanelOpen(isOpen) {
+      panelBody.hidden = !isOpen;
+      togglePanelBtn.setAttribute("aria-expanded", String(isOpen));
+      togglePanelLabel.textContent = isOpen ? "Скрыть список и ввод" : "Открыть список и ввод";
     }
-    spoilerEl.addEventListener("toggle", syncSpoilerLabel);
+
+    togglePanelBtn.addEventListener("click", () => {
+      setPanelOpen(panelBody.hidden);
+    });
 
     function renderTable() {
       document.getElementById("count").textContent = String(stores.length);
@@ -310,7 +323,6 @@
       }
     });
 
-    syncSpoilerLabel();
     renderTable();
   </script>
 </body>
