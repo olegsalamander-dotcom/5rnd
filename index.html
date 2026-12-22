@@ -4,12 +4,13 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>куда за кофе</title>
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
   <main class="page">
     <section class="hero">
       <h1>куда за кофе</h1>
+      <div class="filter-bar" id="filterBar" role="group" aria-label="Фильтр по магазину"></div>
       <button class="primary spin-btn" id="spinBtn" type="button">Крутить на обед</button>
       <div class="pick-box">
         <div id="result" class="muted">Нажмите «Крутить на обед», чтобы выбрать точку.</div>
@@ -30,7 +31,8 @@
 
       <div class="panel-body" id="panelBody" hidden>
         <form id="addForm" class="add-form">
-          <input id="nameInput" type="text" placeholder="Название" required />
+          <input id="nameInput" type="text" list="storeNames" placeholder="Название" required />
+          <datalist id="storeNames"></datalist>
           <input id="addrInput" type="text" placeholder="Адрес" required />
           <button id="addBtn" type="submit">Добавить</button>
         </form>
@@ -53,7 +55,7 @@
           <input id="fileInput" type="file" accept="application/json,.json" hidden />
         </div>
         <div id="ioStatus" class="muted status-msg"></div>
-        <textarea id="ioArea" placeholder='[{"name":"...","addr":"..."}]'></textarea>
+        <textarea id="ioArea" placeholder='[{"name":"Пятёрочка","addr":"..."}]'></textarea>
         <div class="row import-actions" id="importActions">
           <button id="applyPasteBtn" type="button">Применить JSON</button>
           <button id="cancelPasteBtn" type="button">Отмена</button>
@@ -66,13 +68,15 @@
     const STORES_KEY = "kuda_za_kofe_table_v1";
 
     const DEFAULT_STORES = [
-      { id: "1", name: "Центральная", addr: "ул. Пушкинская, 100" },
-      { id: "2", name: "У перекрёстка", addr: "ул. Ленина, 42" }
+      { id: "1", name: "Пятёрочка", addr: "ул. Пушкинская, 100" },
+      { id: "2", name: "Магнит", addr: "ул. Ленина, 42" }
     ];
 
     const escapeHtml = (s) => String(s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;")
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+    const normalizeName = (s) => String(s).trim().toLowerCase();
 
     function loadStores() {
       try {
@@ -99,6 +103,7 @@
 
     let stores = loadStores();
     let editingId = null;
+    let activeFilter = "all";
 
     const setIoStatus = (msg) => { document.getElementById("ioStatus").textContent = msg; };
     const setFormStatus = (msg) => { document.getElementById("formStatus").textContent = msg; };
@@ -107,6 +112,8 @@
     const togglePanelBtn = document.getElementById("togglePanelBtn");
     const togglePanelLabel = document.getElementById("togglePanelLabel");
     const panelBody = document.getElementById("panelBody");
+    const filterBar = document.getElementById("filterBar");
+    const storeNamesList = document.getElementById("storeNames");
 
     function setPanelOpen(isOpen) {
       panelBody.hidden = !isOpen;
@@ -119,6 +126,38 @@
       setPanelOpen(panelBody.hidden);
     });
 
+    function getUniqueStoreNames() {
+      const map = new Map();
+      for (const s of stores) {
+        const key = normalizeName(s.name);
+        if (key && !map.has(key)) {
+          map.set(key, s.name.trim());
+        }
+      }
+      return Array.from(map.entries()).map(([key, label]) => ({ key, label }));
+    }
+
+    function renderFilters() {
+      const options = getUniqueStoreNames();
+      const validKeys = new Set(options.map(o => o.key));
+      if (activeFilter !== "all" && !validKeys.has(activeFilter)) {
+        activeFilter = "all";
+      }
+
+      const buttons = [
+        `<button class="filter-btn${activeFilter === "all" ? " is-active" : ""}" data-filter="all" type="button" aria-pressed="${activeFilter === "all"}">Все</button>`,
+        ...options.map(o => {
+          const isActive = activeFilter === o.key;
+          return `<button class="filter-btn${isActive ? " is-active" : ""}" data-filter="${escapeHtml(o.key)}" type="button" aria-pressed="${isActive}">${escapeHtml(o.label)}</button>`;
+        })
+      ];
+
+      filterBar.innerHTML = buttons.join("");
+      storeNamesList.innerHTML = options
+        .map(o => `<option value="${escapeHtml(o.label)}"></option>`)
+        .join("");
+    }
+
     function renderTable() {
       document.getElementById("count").textContent = String(stores.length);
       const tbody = document.getElementById("tbody");
@@ -130,7 +169,7 @@
         if (s.id === editingId) {
           return `
             <tr>
-              <td><input class="edit-input" id="editName" type="text" value="${escapeHtml(s.name)}" /></td>
+              <td><input class="edit-input" id="editName" type="text" list="storeNames" value="${escapeHtml(s.name)}" /></td>
               <td><input class="edit-input" id="editAddr" type="text" value="${escapeHtml(s.addr)}" /></td>
               <td class="actions-cell">
                 <div class="actions-wrap">
@@ -156,6 +195,18 @@
       }).join("");
     }
 
+    function renderAll() {
+      renderFilters();
+      renderTable();
+    }
+
+    filterBar.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-filter]");
+      if (!btn) return;
+      activeFilter = btn.getAttribute("data-filter") || "all";
+      renderFilters();
+    });
+
     function importStoresList(rawText) {
       const parsed = JSON.parse(rawText);
       if (!Array.isArray(parsed)) throw new Error("Ожидался JSON-массив");
@@ -169,12 +220,12 @@
         .filter(x => x.name && x.addr);
       if (!normalized.length) throw new Error("Нет валидных записей с name и addr");
 
-      const existingKeys = new Set(stores.map(s => `${s.name.toLowerCase()}|${s.addr.toLowerCase()}`));
-      const toAdd = normalized.filter(x => !existingKeys.has(`${x.name.toLowerCase()}|${x.addr.toLowerCase()}`));
+      const existingKeys = new Set(stores.map(s => `${normalizeName(s.name)}|${normalizeName(s.addr)}`));
+      const toAdd = normalized.filter(x => !existingKeys.has(`${normalizeName(x.name)}|${normalizeName(x.addr)}`));
       stores = [...stores, ...toAdd];
       saveStores(stores);
       editingId = null;
-      renderTable();
+      renderAll();
       setIoStatus(toAdd.length ? `Добавлено точек: ${toAdd.length}` : "Новых точек нет (все уже в списке)");
     }
 
@@ -195,7 +246,7 @@
       nameEl.value = "";
       addrEl.value = "";
       nameEl.focus();
-      renderTable();
+      renderAll();
       setFormStatus("Добавлено.");
     });
 
@@ -224,7 +275,7 @@
         stores = stores.map(s => (s.id === id ? { ...s, name, addr } : s));
         saveStores(stores);
         editingId = null;
-        renderTable();
+        renderAll();
         return;
       }
 
@@ -236,18 +287,22 @@
         stores = stores.filter(s => s.id !== id);
         if (editingId === id) editingId = null;
         saveStores(stores);
-        renderTable();
+        renderAll();
       }
     });
 
     document.getElementById("spinBtn").addEventListener("click", () => {
       const out = document.getElementById("result");
-      if (!stores.length) {
-        out.innerHTML = `<span class="muted">Сначала добавьте хотя бы одну точку.</span>`;
+      const pool = activeFilter === "all"
+        ? stores
+        : stores.filter(s => normalizeName(s.name) === activeFilter);
+
+      if (!pool.length) {
+        out.innerHTML = `<span class="muted">Нет точек для выбранного фильтра.</span>`;
         return;
       }
-      const chosen = stores[Math.floor(Math.random() * stores.length)];
-      const mapUrl = `https://yandex.ru/maps/?text=${encodeURIComponent("кофе " + chosen.addr)}`;
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      const mapUrl = `https://yandex.ru/maps/?text=${encodeURIComponent(`${chosen.name} ${chosen.addr}`)}`;
       out.innerHTML = `
         <div class="pick-title">${escapeHtml(chosen.name)}</div>
         <div>${escapeHtml(chosen.addr)} · <a href="${mapUrl}" target="_blank" rel="noopener">Яндекс Карты</a></div>
@@ -325,7 +380,7 @@
       }
     });
 
-    renderTable();
+    renderAll();
   </script>
 </body>
 </html>
