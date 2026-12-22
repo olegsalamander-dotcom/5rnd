@@ -7,53 +7,54 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="sticky-top">
-    <div class="header-row">
+  <main class="page">
+    <section class="hero">
       <h1>куда за кофе</h1>
-      <button class="primary" id="spinBtn" type="button">Крутить на обед</button>
-    </div>
-    <div class="pick-box">
-      <div id="result" class="muted">Нажмите «Крутить на обед», чтобы выбрать точку.</div>
-    </div>
-  </div>
+      <button class="primary spin-btn" id="spinBtn" type="button">Крутить на обед</button>
+      <div class="pick-box">
+        <div id="result" class="muted">Нажмите «Крутить на обед», чтобы выбрать точку.</div>
+      </div>
+    </section>
 
-  <div class="section">
-    <form id="addForm" class="add-form">
-      <input id="nameInput" type="text" placeholder="Название" required />
-      <input id="addrInput" type="text" placeholder="Адрес" required />
-      <button id="addBtn" type="submit">Добавить</button>
-    </form>
-    <div id="formStatus" class="muted status-bar"></div>
-
-    <details class="table-spoiler" id="tableSpoiler">
-      <summary class="spoiler-toggle" id="toggleTableBtn">
-        <span>Показать таблицу</span>
+    <details class="panel-spoiler" id="manageSpoiler">
+      <summary class="panel-toggle" id="togglePanelBtn">
+        <span>Настроить список</span>
         <span class="muted">Точек: <span id="count">0</span></span>
       </summary>
-      <div class="spoiler-body">
-        <table>
-          <thead>
-            <tr><th>Название</th><th>Адрес</th><th></th></tr>
-          </thead>
-          <tbody id="tbody"></tbody>
-        </table>
+
+      <div class="panel-body">
+        <form id="addForm" class="add-form">
+          <input id="nameInput" type="text" placeholder="Название" required />
+          <input id="addrInput" type="text" placeholder="Адрес" required />
+          <button id="addBtn" type="submit">Добавить</button>
+        </form>
+        <div id="formStatus" class="muted status-bar"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Название</th><th>Адрес</th><th></th></tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="toolbar">
+          <button id="copyJsonBtn" type="button">Копировать JSON</button>
+          <button id="pasteJsonBtn" type="button">Вставить JSON</button>
+          <button id="downloadJsonBtn" type="button">Скачать .json</button>
+          <button id="uploadJsonBtn" type="button">Загрузить .json</button>
+          <input id="fileInput" type="file" accept="application/json,.json" hidden />
+        </div>
+        <div id="ioStatus" class="muted status-msg"></div>
+        <textarea id="ioArea" placeholder='[{"name":"...","addr":"..."}]'></textarea>
+        <div class="row import-actions" id="importActions">
+          <button id="applyPasteBtn" type="button">Применить JSON</button>
+          <button id="cancelPasteBtn" type="button">Отмена</button>
+        </div>
       </div>
     </details>
-
-    <div class="toolbar">
-      <button id="copyJsonBtn" type="button">Копировать JSON</button>
-      <button id="pasteJsonBtn" type="button">Вставить JSON</button>
-      <button id="downloadJsonBtn" type="button">Скачать .json</button>
-      <button id="uploadJsonBtn" type="button">Загрузить .json</button>
-      <input id="fileInput" type="file" accept="application/json,.json" hidden />
-    </div>
-    <div id="ioStatus" class="muted status-msg"></div>
-    <textarea id="ioArea" placeholder='[{"name":"...","addr":"..."}]'></textarea>
-    <div class="row import-actions" id="importActions">
-      <button id="applyPasteBtn" type="button">Применить JSON</button>
-      <button id="cancelPasteBtn" type="button">Отмена</button>
-    </div>
-  </div>
+  </main>
 
   <script>
     const STORES_KEY = "kuda_za_kofe_table_v1";
@@ -96,10 +97,10 @@
     const setIoStatus = (msg) => { document.getElementById("ioStatus").textContent = msg; };
     const setFormStatus = (msg) => { document.getElementById("formStatus").textContent = msg; };
 
-    const spoilerEl = document.getElementById("tableSpoiler");
-    const toggleLabelEl = document.querySelector("#toggleTableBtn span:first-child");
+    const spoilerEl = document.getElementById("manageSpoiler");
+    const toggleLabelEl = document.querySelector("#togglePanelBtn span:first-child");
     function syncSpoilerLabel() {
-      toggleLabelEl.textContent = spoilerEl.open ? "Скрыть таблицу" : "Показать таблицу";
+      toggleLabelEl.textContent = spoilerEl.open ? "Скрыть список и ввод" : "Открыть список и ввод";
     }
     spoilerEl.addEventListener("toggle", syncSpoilerLabel);
 
