@@ -59,10 +59,11 @@ h1 {
   text-align: center;
   font-size: 36px;
   font-weight: 800;
-  margin: 0;
+  margin: 0 0 12px;
   line-height: 0.96;
   letter-spacing: 0.04em;
 }
+
 
 .filter-bar {
   width: 100%;
