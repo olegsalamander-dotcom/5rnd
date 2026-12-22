@@ -4,16 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>куда за кофе</title>
-  <link rel="stylesheet" href="./styles.css?v=8" />
-
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link
-  href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap&subset=cyrillic,latin"
-  rel="stylesheet"
-/>
-
-
+  <link rel="stylesheet" href="./styles.css?v=10" />
 </head>
 <body>
   <main class="page">
@@ -21,8 +12,9 @@
       <h1>куда за кофе</h1>
       <div class="filter-bar" id="filterBar" role="group" aria-label="Фильтр по магазину"></div>
       <button class="primary spin-btn" id="spinBtn" type="button">Крутить на обед</button>
-      <div class="pick-box">
+      <div class="pick-box" id="pickBox">
         <div id="result" class="muted">Нажмите «Крутить на обед», чтобы выбрать точку.</div>
+        <div class="spin-progress" id="spinProgress" aria-hidden="true"><span></span></div>
       </div>
     </section>
 
@@ -83,6 +75,7 @@
     const LOCAL_STORES_KEY = "kuda_za_kofe_local_v1";
     const CUSTOM_OPTION_VALUE = "__custom__";
     const BASE_STORE_NAMES = ["Пятёрочка", "Магнит"];
+    const SPIN_DURATION_MS = 750;
 
     const FALLBACK_STORES = [
       { id: "1", name: "Пятёрочка", addr: "ул. Пушкинская, 100" },
@@ -144,6 +137,8 @@
     let hasLocalOverride = false;
     let editingId = null;
     let activeFilter = "all";
+    let spinTimerId = null;
+    let isSpinning = false;
 
     const setIoStatus = (msg) => { document.getElementById("ioStatus").textContent = msg; };
     const setFormStatus = (msg) => { document.getElementById("formStatus").textContent = msg; };
@@ -153,11 +148,28 @@
     const togglePanelLabel = document.getElementById("togglePanelLabel");
     const panelBody = document.getElementById("panelBody");
     const filterBar = document.getElementById("filterBar");
+    const spinBtn = document.getElementById("spinBtn");
+    const pickBox = document.getElementById("pickBox");
+    const resultEl = document.getElementById("result");
     const nameSelect = document.getElementById("nameSelect");
     const nameCustomInput = document.getElementById("nameCustomInput");
     const addrInput = document.getElementById("addrInput");
     const clearAllBtn = document.getElementById("clearAllBtn");
     const resetJsonBtn = document.getElementById("resetJsonBtn");
+
+    function cancelSpinAnimation(resetMessage = null) {
+      if (spinTimerId !== null) {
+        clearTimeout(spinTimerId);
+        spinTimerId = null;
+      }
+      isSpinning = false;
+      spinBtn.disabled = false;
+      pickBox.classList.remove("is-spinning");
+      if (resetMessage !== null) {
+        resultEl.className = "muted";
+        resultEl.textContent = resetMessage;
+      }
+    }
 
     function setPanelOpen(isOpen) {
       panelBody.hidden = !isOpen;
@@ -298,6 +310,7 @@
     }
 
     function commitLocalStores(nextList, statusText = "") {
+      cancelSpinAnimation("Список обновлён. Нажмите «Крутить на обед».");
       stores = nextList;
       hasLocalOverride = true;
       saveLocalOverride(stores);
@@ -310,6 +323,9 @@
       if (!btn) return;
       activeFilter = btn.getAttribute("data-filter") || "all";
       renderFilters();
+      if (isSpinning) {
+        cancelSpinAnimation("Фильтр изменён. Нажмите «Крутить на обед».");
+      }
     });
 
     function importStoresList(rawText) {
@@ -399,6 +415,7 @@
 
     resetJsonBtn.addEventListener("click", async () => {
       if (!confirm("Сбросить локальные изменения и загрузить общий stores.json?")) return;
+      cancelSpinAnimation("Загружаем общий stores.json...");
       clearLocalOverride();
       hasLocalOverride = false;
       editingId = null;
@@ -418,29 +435,47 @@
       commitLocalStores([], "Локальный список очищен.");
     });
 
-    document.getElementById("spinBtn").addEventListener("click", () => {
-      const out = document.getElementById("result");
+    spinBtn.addEventListener("click", () => {
+      if (isSpinning) return;
       const pool = activeFilter === "all"
         ? stores
         : stores.filter(s => normalizeName(s.name) === activeFilter);
 
       if (!pool.length) {
-        out.innerHTML = `<span class="muted">Нет точек для выбранного фильтра.</span>`;
+        resultEl.className = "muted";
+        resultEl.innerHTML = `Нет точек для выбранного фильтра.`;
         return;
       }
+
       const chosen = pool[Math.floor(Math.random() * pool.length)];
-      const query = `${chosen.name} ${chosen.addr}`;
-      const yandexMapUrl = `https://yandex.ru/maps/?text=${encodeURIComponent(query)}`;
-      const googleMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
-      out.innerHTML = `
-        <div class="pick-title">${escapeHtml(chosen.name)}</div>
-        <div>${escapeHtml(chosen.addr)}</div>
-        <div class="map-links">
-          <a href="${yandexMapUrl}" target="_blank" rel="noopener">Яндекс Карты</a>
-          <span>·</span>
-          <a href="${googleMapUrl}" target="_blank" rel="noopener">Google Карты</a>
-        </div>
-      `;
+      isSpinning = true;
+      spinBtn.disabled = true;
+      pickBox.classList.remove("is-spinning");
+      void pickBox.offsetWidth;
+      pickBox.classList.add("is-spinning");
+      resultEl.className = "muted";
+      resultEl.textContent = "подбираем точку...";
+
+      spinTimerId = setTimeout(() => {
+        spinTimerId = null;
+        isSpinning = false;
+        spinBtn.disabled = false;
+        pickBox.classList.remove("is-spinning");
+
+        const query = `${chosen.name} ${chosen.addr}`;
+        const yandexMapUrl = `https://yandex.ru/maps/?text=${encodeURIComponent(query)}`;
+        const googleMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+        resultEl.className = "";
+        resultEl.innerHTML = `
+          <div class="pick-title">${escapeHtml(chosen.name)}</div>
+          <div>${escapeHtml(chosen.addr)}</div>
+          <div class="map-links">
+            <a href="${yandexMapUrl}" target="_blank" rel="noopener">Яндекс Карты</a>
+            <span>·</span>
+            <a href="${googleMapUrl}" target="_blank" rel="noopener">Google Карты</a>
+          </div>
+        `;
+      }, SPIN_DURATION_MS);
     });
 
     const ioArea = document.getElementById("ioArea");
