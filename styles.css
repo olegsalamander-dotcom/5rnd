@@ -1,7 +1,8 @@
 :root {
   color-scheme: light;
   --bg: #ffffff;
-  --surface: #f7f7f6;
+  --surface: rgba(247, 247, 246, 0.92);
+  --panel-bg: rgba(255, 255, 255, 0.92);
   --border: #dcdcd8;
   --border-strong: #222222;
   --text: #161616;
@@ -23,8 +24,9 @@ body {
   font-size: 11.5px;
   line-height: 1.45;
   color: var(--text);
-  background: var(--bg);
+  background: url("./bckgrnd.jpg?v=1") center / cover fixed no-repeat var(--bg);
 }
+
 
 .page {
   width: 100%;
