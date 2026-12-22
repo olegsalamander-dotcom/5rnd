@@ -4,12 +4,12 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>куда за кофе</title>
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
   <main class="page">
     <section class="hero">
-      <h1>куда за кофе</h1>
+      <h1>КУДА<br />ЗА<br />КОФЕ</h1>
       <div class="filter-bar" id="filterBar" role="group" aria-label="Фильтр по магазину"></div>
       <button class="primary spin-btn" id="spinBtn" type="button">Крутить на обед</button>
       <div class="pick-box">
@@ -388,10 +388,17 @@
         return;
       }
       const chosen = pool[Math.floor(Math.random() * pool.length)];
-      const mapUrl = `https://yandex.ru/maps/?text=${encodeURIComponent(`${chosen.name} ${chosen.addr}`)}`;
+      const query = `${chosen.name} ${chosen.addr}`;
+      const yandexMapUrl = `https://yandex.ru/maps/?text=${encodeURIComponent(query)}`;
+      const googleMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
       out.innerHTML = `
         <div class="pick-title">${escapeHtml(chosen.name)}</div>
-        <div>${escapeHtml(chosen.addr)} · <a href="${mapUrl}" target="_blank" rel="noopener">Яндекс Карты</a></div>
+        <div>${escapeHtml(chosen.addr)}</div>
+        <div class="map-links">
+          <a href="${yandexMapUrl}" target="_blank" rel="noopener">Яндекс Карты</a>
+          <span>·</span>
+          <a href="${googleMapUrl}" target="_blank" rel="noopener">Google Карты</a>
+        </div>
       `;
     });
 
