@@ -3,85 +3,55 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Пятёрочка-рандомайзер</title>
+  <title>Пятёрочка-рандомайзер (общий)</title>
   <style>
     :root { color-scheme: light; }
     * { box-sizing: border-box; }
     body {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 13px;
-      max-width: 680px;
+      max-width: 720px;
       margin: 0 auto 32px;
       padding: 0 12px;
       line-height: 1.4;
       color: #111;
     }
     .sticky-top {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      background: #fff;
-      padding: 12px 0 10px;
-      border-bottom: 1px solid #ddd;
+      position: sticky; top: 0; z-index: 10; background: #fff;
+      padding: 12px 0 10px; border-bottom: 1px solid #ddd;
     }
-    .header-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .header-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     h1 { font-size: 16px; margin: 0; }
-    .row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; }
     input {
-      flex: 1 1 180px;
-      padding: 7px 9px;
-      font: inherit;
-      font-size: 12px;
-      border: 1px solid #999;
+      flex: 1 1 180px; min-width: 0;
+      padding: 7px 9px; font: inherit; font-size: 12px; border: 1px solid #999;
     }
     button {
-      padding: 7px 11px;
-      font: inherit;
-      font-size: 12px;
-      cursor: pointer;
-      border: 1px solid #222;
-      background: #fff;
+      padding: 7px 11px; font: inherit; font-size: 12px;
+      cursor: pointer; border: 1px solid #222; background: #fff;
+      white-space: nowrap;
     }
-    button.primary {
-      background: #111;
-      color: #fff;
-      font-weight: 700;
-      padding: 9px 16px;
-      font-size: 13px;
-    }
-    .pick-box {
-      border: 1px solid #222;
-      padding: 10px 12px;
-      margin-top: 10px;
-      background: #fafafa;
-    }
+    button.primary { background: #111; color: #fff; font-weight: 700; padding: 8px 15px; font-size: 13px; }
+    .pick-box { border: 1px solid #222; padding: 10px 12px; margin-top: 10px; background: #fafafa; }
     .pick-title { font-size: 14px; font-weight: 700; }
     .muted { color: #666; font-size: 11px; }
     .section { margin-top: 14px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 12px; }
-    th, td {
-      border-bottom: 1px solid #e2e2e2;
-      padding: 6px 5px;
-      text-align: left;
-      vertical-align: top;
-    }
+    .add-form { display: flex; gap: 6px; align-items: stretch; flex-wrap: wrap; }
+    .add-form input { flex: 1 1 160px; }
+    .actions-cell { width: 1%; white-space: nowrap; }
+    .actions-wrap { display: inline-flex; gap: 4px; align-items: center; }
+    .icon-btn { padding: 2px 7px; font-size: 12px; line-height: 1.3; }
+    .icon-btn.danger { border-color: #a33; color: #a33; font-weight: 700; }
+    .edit-input { padding: 4px 6px; font-size: 12px; width: 100%; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+    th, td { border-bottom: 1px solid #e2e2e2; padding: 6px 5px; text-align: left; vertical-align: middle; }
     th { font-size: 11px; color: #666; font-weight: 600; }
-    td:last-child { width: 1%; white-space: nowrap; }
-    .danger { border-color: #a33; color: #a33; padding: 3px 8px; font-size: 11px; }
-    .toolbar { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+    .toolbar { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+    .status-msg { margin-left: auto; }
     textarea {
-      width: 100%;
-      height: 96px;
-      font: inherit;
-      font-size: 11px;
-      margin-top: 6px;
-      display: none;
+      width: 100%; height: 92px; font: inherit; font-size: 11px;
+      margin-top: 6px; display: none; padding: 6px 8px; border: 1px solid #999;
     }
     a { color: #0055cc; }
   </style>
@@ -90,126 +60,161 @@
   <div class="sticky-top">
     <div class="header-row">
       <h1>Кофе-рандомайзер: Пятёрочка</h1>
-      <div style="display: flex; gap: 6px; align-items: center;">
+      <div class="row">
         <button class="primary" id="spinBtn" type="button">Крутить на обед</button>
-        <button id="clearHistoryBtn" type="button" title="Сбросить историю анти-повтора">Сбросить</button>
+        <button id="refreshBtn" type="button">Обновить</button>
+        <button id="clearHistoryBtn" type="button">Сброс</button>
       </div>
     </div>
-
     <div class="pick-box">
-      <div id="result" class="muted">Нажмите «Крутить на обед», чтобы выбрать точку.</div>
+      <div id="result" class="muted">Загрузка общего списка...</div>
       <div id="historyView" class="muted" style="margin-top: 4px;"></div>
     </div>
   </div>
 
   <div class="section">
-    <form id="addForm" class="row">
+    <form id="addForm" class="add-form">
       <input id="nameInput" type="text" placeholder="Название (напр. У парка)" required />
       <input id="addrInput" type="text" placeholder="Адрес (напр. ул. Пушкинская, 120)" required />
       <button type="submit">Добавить</button>
     </form>
 
-    <div class="muted">Точек в таблице: <span id="count">0</span></div>
+    <div class="muted" style="margin-top: 10px;">Точек в базе: <span id="count">0</span></div>
     <table>
       <thead>
-        <tr>
-          <th>Название</th>
-          <th>Адрес</th>
-          <th></th>
-        </tr>
+        <tr><th>Название</th><th>Адрес</th><th></th></tr>
       </thead>
       <tbody id="tbody"></tbody>
     </table>
 
     <div class="toolbar">
-      <button id="exportBtn" type="button">Экспорт JSON</button>
-      <button id="importToggleBtn" type="button">Импорт JSON</button>
-      <button id="resetDefaultBtn" type="button">Стартовый список</button>
+      <button id="copyJsonBtn" type="button">Копировать JSON</button>
+      <button id="pasteJsonBtn" type="button">Вставить JSON</button>
+      <button id="downloadJsonBtn" type="button">Скачать .json</button>
+      <button id="uploadJsonBtn" type="button">Загрузить .json</button>
+      <input id="fileInput" type="file" accept="application/json,.json" hidden />
+      <span id="ioStatus" class="muted status-msg"></span>
     </div>
-    <textarea id="ioArea" placeholder='[{"id":"...","name":"...","addr":"..."}]'></textarea>
+    <textarea id="ioArea" placeholder='[{"name":"У парка","addr":"ул. Пушкинская, 120"}]'></textarea>
     <div class="row" id="importActions" style="display: none; margin-top: 6px;">
-      <button id="applyImportBtn" type="button">Применить JSON</button>
+      <button id="applyPasteBtn" type="button">Импортировать в базу</button>
+      <button id="cancelPasteBtn" type="button">Отмена</button>
     </div>
   </div>
 
   <script>
-    const STORES_KEY = "pyaterochka_table_v1";
+    const SUPABASE_URL = "https://YOUR_PROJECT.supabase.co";
+    const SUPABASE_ANON_KEY = "YOUR_ANON_KEY";
     const RECENT_KEY = "pyaterochka_recent_v1";
     const COOLDOWN = 3;
 
-    const DEFAULT_STORES = [
-      { id: "1", name: "Центральная", addr: "ул. Пушкинская, 100" },
-      { id: "2", name: "У перекрёстка", addr: "ул. Ленина, 42" }
-    ];
+    const headers = {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      "Content-Type": "application/json"
+    };
 
     const escapeHtml = (s) => String(s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;")
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-    function loadStores() {
-      try {
-        const raw = localStorage.getItem(STORES_KEY);
-        if (!raw) return [...DEFAULT_STORES];
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [...DEFAULT_STORES];
-      } catch {
-        return [...DEFAULT_STORES];
-      }
-    }
+    let stores = [];
+    let editingId = null;
+    let recent = (() => {
+      try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); }
+      catch { return []; }
+    })();
 
-    function saveStores(list) {
-      localStorage.setItem(STORES_KEY, JSON.stringify(list));
-    }
-
-    function loadRecent() {
-      try {
-        const raw = localStorage.getItem(RECENT_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
+    function setIoStatus(msg) {
+      document.getElementById("ioStatus").textContent = msg;
     }
 
     function saveRecent(list) {
-      localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(-COOLDOWN)));
+      recent = list.slice(-COOLDOWN);
+      localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
     }
 
-    let stores = loadStores();
-    let recent = loadRecent();
-
     function renderHistory() {
-      const names = recent
-        .map(id => stores.find(s => s.id === id)?.name)
-        .filter(Boolean);
+      const names = recent.map(id => stores.find(s => s.id === id)?.name).filter(Boolean);
       document.getElementById("historyView").textContent =
         names.length ? `Пропуск недавних (${COOLDOWN}): ${names.join(", ")}` : "История анти-повтора пуста.";
     }
 
     function renderTable() {
-      const tbody = document.getElementById("tbody");
       document.getElementById("count").textContent = String(stores.length);
-
+      const tbody = document.getElementById("tbody");
       if (!stores.length) {
-        tbody.innerHTML = `<tr><td colspan="3" class="muted">Список пуст — добавьте точку выше.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="3" class="muted">База пуста — добавьте точку.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = stores.map(s => {
+        if (s.id === editingId) {
+          return `
+            <tr data-row="${escapeHtml(s.id)}">
+              <td><input class="edit-input" id="editName" type="text" value="${escapeHtml(s.name)}" /></td>
+              <td><input class="edit-input" id="editAddr" type="text" value="${escapeHtml(s.addr)}" /></td>
+              <td class="actions-cell">
+                <div class="actions-wrap">
+                  <button class="icon-btn" data-save="${escapeHtml(s.id)}" type="button">Сохранить</button>
+                  <button class="icon-btn" data-cancel="1" type="button">Отмена</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }
+        return `
+          <tr>
+            <td><strong>${escapeHtml(s.name)}</strong></td>
+            <td>${escapeHtml(s.addr)}</td>
+            <td class="actions-cell">
+              <div class="actions-wrap">
+                <button class="icon-btn" data-edit="${escapeHtml(s.id)}" type="button" title="Редактировать">✎</button>
+                <button class="icon-btn danger" data-del="${escapeHtml(s.id)}" type="button" title="Удалить">×</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function fetchStores() {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/stores?select=id,name,addr&order=created_at.asc`, { headers });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      stores = await res.json();
+      renderTable();
+      renderHistory();
+      document.getElementById("result").textContent = "Готово. Нажмите «Крутить на обед».";
+    }
+
+    async function importStoresList(rawText) {
+      const parsed = JSON.parse(rawText);
+      if (!Array.isArray(parsed)) throw new Error("Ожидался JSON-массив");
+      const normalized = parsed
+        .filter(x => x && typeof x.name === "string" && typeof x.addr === "string")
+        .map(x => ({ name: x.name.trim(), addr: x.addr.trim() }))
+        .filter(x => x.name && x.addr);
+      if (!normalized.length) throw new Error("Нет валидных записей с name и addr");
+
+      const existingKeys = new Set(stores.map(s => `${s.name.toLowerCase()}|${s.addr.toLowerCase()}`));
+      const toInsert = normalized.filter(x => !existingKeys.has(`${x.name.toLowerCase()}|${x.addr.toLowerCase()}`));
+      if (!toInsert.length) {
+        setIoStatus("Новых точек нет (все уже в базе)");
         return;
       }
 
-      tbody.innerHTML = stores.map(s => `
-        <tr>
-          <td><strong>${escapeHtml(s.name)}</strong></td>
-          <td>${escapeHtml(s.addr)}</td>
-          <td><button class="danger" data-del="${escapeHtml(s.id)}" type="button">Удалить</button></td>
-        </tr>
-      `).join("");
-    }
-
-    function renderAll() {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/stores`, {
+        method: "POST",
+        headers: { ...headers, Prefer: "return=representation" },
+        body: JSON.stringify(toInsert)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const created = await res.json();
+      stores.push(...created);
       renderTable();
-      renderHistory();
+      setIoStatus(`Добавлено точек: ${created.length}`);
     }
 
-    document.getElementById("addForm").addEventListener("submit", (e) => {
+    document.getElementById("addForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const nameEl = document.getElementById("nameInput");
       const addrEl = document.getElementById("addrInput");
@@ -217,106 +222,166 @@
       const addr = addrEl.value.trim();
       if (!name || !addr) return;
 
-      stores.push({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        name,
-        addr
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/stores`, {
+        method: "POST",
+        headers: { ...headers, Prefer: "return=representation" },
+        body: JSON.stringify([{ name, addr }])
       });
-      saveStores(stores);
+      if (!res.ok) return alert("Не удалось добавить точку");
+      const [created] = await res.json();
+      stores.push(created);
       nameEl.value = "";
       addrEl.value = "";
       nameEl.focus();
-      renderAll();
+      renderTable();
     });
 
-    document.getElementById("tbody").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-del]");
-      if (!btn) return;
-      const id = btn.getAttribute("data-del");
-      stores = stores.filter(s => s.id !== id);
-      recent = recent.filter(x => x !== id);
-      saveStores(stores);
-      saveRecent(recent);
-      renderAll();
-    });
-
-    document.getElementById("spinBtn").addEventListener("click", () => {
-      const out = document.getElementById("result");
-      if (!stores.length) {
-        out.innerHTML = `<span class="muted">Сначала добавьте хотя бы одну точку.</span>`;
+    document.getElementById("tbody").addEventListener("click", async (e) => {
+      const editBtn = e.target.closest("[data-edit]");
+      if (editBtn) {
+        editingId = editBtn.getAttribute("data-edit");
+        renderTable();
+        document.getElementById("editName")?.focus();
         return;
       }
 
-      const filtered = stores.filter(s => !recent.includes(s.id));
-      const pool = filtered.length ? filtered : stores;
-      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      if (e.target.closest("[data-cancel]")) {
+        editingId = null;
+        renderTable();
+        return;
+      }
 
-      recent = [...recent.filter(id => id !== chosen.id), chosen.id].slice(-COOLDOWN);
-      saveRecent(recent);
+      const saveBtn = e.target.closest("[data-save]");
+      if (saveBtn) {
+        const id = saveBtn.getAttribute("data-save");
+        const name = document.getElementById("editName")?.value.trim() || "";
+        const addr = document.getElementById("editAddr")?.value.trim() || "";
+        if (!name || !addr) return alert("Заполните название и адрес");
+
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/stores?id=eq.${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          headers: { ...headers, Prefer: "return=representation" },
+          body: JSON.stringify({ name, addr })
+        });
+        if (!res.ok) return alert("Не удалось сохранить изменения");
+        const [updated] = await res.json();
+        stores = stores.map(s => (s.id === id ? (updated || { ...s, name, addr }) : s));
+        editingId = null;
+        renderTable();
+        renderHistory();
+        return;
+      }
+
+      const delBtn = e.target.closest("[data-del]");
+      if (delBtn) {
+        const id = delBtn.getAttribute("data-del");
+        if (!confirm("Удалить точку из общего списка?")) return;
+
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/stores?id=eq.${encodeURIComponent(id)}`, {
+          method: "DELETE",
+          headers
+        });
+        if (!res.ok) return alert("Не удалось удалить точку");
+        stores = stores.filter(s => s.id !== id);
+        if (editingId === id) editingId = null;
+        saveRecent(recent.filter(x => x !== id));
+        renderTable();
+        renderHistory();
+      }
+    });
+
+    document.getElementById("spinBtn").addEventListener("click", () => {
+      if (!stores.length) return;
+      const pool = stores.filter(s => !recent.includes(s.id));
+      const candidates = pool.length ? pool : stores;
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      saveRecent([...recent.filter(id => id !== chosen.id), chosen.id]);
 
       const mapUrl = `https://yandex.ru/maps/?text=${encodeURIComponent("Пятёрочка " + chosen.addr)}`;
-      out.innerHTML = `
+      document.getElementById("result").innerHTML = `
         <div class="pick-title">${escapeHtml(chosen.name)}</div>
         <div>${escapeHtml(chosen.addr)} · <a href="${mapUrl}" target="_blank" rel="noopener">Яндекс Карты</a></div>
       `;
       renderHistory();
     });
 
-    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
-      recent = [];
-      saveRecent(recent);
-      renderHistory();
-    });
-
     const ioArea = document.getElementById("ioArea");
     const importActions = document.getElementById("importActions");
+    const exportPayload = () => JSON.stringify(stores.map(({ name, addr }) => ({ name, addr })), null, 2);
 
-    document.getElementById("exportBtn").addEventListener("click", () => {
+    document.getElementById("copyJsonBtn").addEventListener("click", async () => {
+      const json = exportPayload();
       ioArea.style.display = "block";
       importActions.style.display = "none";
-      ioArea.value = JSON.stringify(stores, null, 2);
-      ioArea.select();
-    });
-
-    document.getElementById("importToggleBtn").addEventListener("click", () => {
-      ioArea.style.display = "block";
-      importActions.style.display = "flex";
-      ioArea.value = "";
-      ioArea.focus();
-    });
-
-    document.getElementById("applyImportBtn").addEventListener("click", () => {
+      ioArea.value = json;
       try {
-        const parsed = JSON.parse(ioArea.value);
-        if (!Array.isArray(parsed)) throw new Error("Ожидался массив");
-        stores = parsed
-          .filter(x => x && typeof x.name === "string" && typeof x.addr === "string")
-          .map((x, idx) => ({
-            id: String(x.id || `imp-${Date.now()}-${idx}`),
-            name: x.name.trim(),
-            addr: x.addr.trim()
-          }))
-          .filter(x => x.name && x.addr);
-        recent = [];
-        saveStores(stores);
-        saveRecent(recent);
-        ioArea.style.display = "none";
-        importActions.style.display = "none";
-        renderAll();
-      } catch (err) {
-        alert("Некорректный JSON: " + err.message);
+        await navigator.clipboard.writeText(json);
+        setIoStatus("JSON скопирован в буфер");
+      } catch {
+        ioArea.select();
+        setIoStatus("Скопируйте из поля ниже");
       }
     });
 
-    document.getElementById("resetDefaultBtn").addEventListener("click", () => {
-      stores = [...DEFAULT_STORES];
-      recent = [];
-      saveStores(stores);
-      saveRecent(recent);
-      renderAll();
+    document.getElementById("pasteJsonBtn").addEventListener("click", async () => {
+      ioArea.style.display = "block";
+      importActions.style.display = "flex";
+      try {
+        const clip = await navigator.clipboard.readText();
+        if (clip) ioArea.value = clip;
+      } catch {}
+      ioArea.focus();
+      setIoStatus("Проверьте JSON и нажмите «Импортировать в базу»");
     });
 
-    renderAll();
+    document.getElementById("applyPasteBtn").addEventListener("click", async () => {
+      try {
+        await importStoresList(ioArea.value);
+        ioArea.style.display = "none";
+        importActions.style.display = "none";
+      } catch (err) {
+        alert("Ошибка импорта: " + err.message);
+      }
+    });
+
+    document.getElementById("cancelPasteBtn").addEventListener("click", () => {
+      ioArea.style.display = "none";
+      importActions.style.display = "none";
+      setIoStatus("");
+    });
+
+    document.getElementById("downloadJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([exportPayload()], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "pyaterochka-stores.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      setIoStatus("Файл скачан");
+    });
+
+    const fileInput = document.getElementById("fileInput");
+    document.getElementById("uploadJsonBtn").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        await importStoresList(text);
+      } catch (err) {
+        alert("Ошибка файла: " + err.message);
+      } finally {
+        fileInput.value = "";
+      }
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", () => fetchStores().catch(() => alert("Ошибка загрузки")));
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => { saveRecent([]); renderHistory(); });
+
+    fetchStores().catch(() => {
+      document.getElementById("result").textContent = "Проверьте SUPABASE_URL и SUPABASE_ANON_KEY в коде.";
+    });
   </script>
 </body>
 </html>
