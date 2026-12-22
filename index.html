@@ -1,1 +1,283 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Пятёрочка-рандомайзер</title>
+  <style>
+    :root { color-scheme: light; }
+    body {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      max-width: 720px;
+      margin: 36px auto;
+      padding: 0 16px;
+      line-height: 1.45;
+    }
+    h1 { font-size: 22px; margin: 0 0 16px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    input {
+      flex: 1 1 200px;
+      padding: 10px 12px;
+      font: inherit;
+      border: 1px solid #999;
+    }
+    button {
+      padding: 10px 14px;
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid #222;
+      background: #fff;
+    }
+    button.primary { background: #111; color: #fff; }
+    .pick-box {
+      border: 1px solid #222;
+      padding: 16px;
+      margin: 16px 0 24px;
+      background: #fafafa;
+    }
+    .pick-title { font-size: 18px; font-weight: 700; }
+    .muted { color: #555; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td {
+      border-bottom: 1px solid #ddd;
+      padding: 8px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { font-size: 13px; color: #555; }
+    td:last-child { width: 1%; white-space: nowrap; }
+    .danger { border-color: #a33; color: #a33; padding: 4px 10px; font-size: 13px; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    textarea { width: 100%; height: 110px; font: inherit; font-size: 12px; margin-top: 8px; display: none; }
+  </style>
+</head>
+<body>
+  <h1>Кофе-рандомайзер: Пятёрочка</h1>
+
+  <div class="pick-box">
+    <div class="row" style="margin-bottom: 10px;">
+      <button class="primary" id="spinBtn" style="flex: 1 1 220px; font-size: 16px;">Крутить на обед</button>
+      <button id="clearHistoryBtn" title="Сбросить историю анти-повтора">Сбросить историю</button>
+    </div>
+    <div id="result" class="muted">Нажмите «Крутить на обед», чтобы выбрать точку.</div>
+    <div id="historyView" class="muted" style="margin-top: 6px;"></div>
+  </div>
+
+  <form id="addForm" class="row">
+    <input id="nameInput" type="text" placeholder="Краткое название (напр. У парка)" required />
+    <input id="addrInput" type="text" placeholder="Адрес (напр. ул. Пушкинская, 120)" required />
+    <button type="submit">Добавить</button>
+  </form>
+
+  <div class="muted">Точек в таблице: <span id="count">0</span></div>
+  <table>
+    <thead>
+      <tr>
+        <th>Название</th>
+        <th>Адрес</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+
+  <div class="toolbar">
+    <button id="exportBtn" type="button">Экспорт JSON</button>
+    <button id="importToggleBtn" type="button">Импорт JSON</button>
+    <button id="resetDefaultBtn" type="button">Вернуть стартовый список</button>
+  </div>
+  <textarea id="ioArea" placeholder='[{"id":"...","name":"...","addr":"..."}]'></textarea>
+  <div class="row" id="importActions" style="display: none; margin-top: 8px;">
+    <button id="applyImportBtn" type="button">Применить JSON</button>
+  </div>
+
+  <script>
+    const STORES_KEY = "pyaterochka_table_v1";
+    const RECENT_KEY = "pyaterochka_recent_v1";
+    const COOLDOWN = 3;
+
+    const DEFAULT_STORES = [
+      { id: "1", name: "Центральная", addr: "ул. Пушкинская, 100" },
+      { id: "2", name: "У перекрёстка", addr: "ул. Ленина, 42" }
+    ];
+
+    const escapeHtml = (s) => String(s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+    function loadStores() {
+      try {
+        const raw = localStorage.getItem(STORES_KEY);
+        if (!raw) return [...DEFAULT_STORES];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [...DEFAULT_STORES];
+      } catch {
+        return [...DEFAULT_STORES];
+      }
+    }
+
+    function saveStores(list) {
+      localStorage.setItem(STORES_KEY, JSON.stringify(list));
+    }
+
+    function loadRecent() {
+      try {
+        const raw = localStorage.getItem(RECENT_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecent(list) {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(-COOLDOWN)));
+    }
+
+    let stores = loadStores();
+    let recent = loadRecent();
+
+    function renderHistory() {
+      const names = recent
+        .map(id => stores.find(s => s.id === id)?.name)
+        .filter(Boolean);
+      document.getElementById("historyView").textContent =
+        names.length ? `Пропускаем недавние (${COOLDOWN}): ${names.join(", ")}` : "История анти-повтора пуста.";
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("tbody");
+      document.getElementById("count").textContent = String(stores.length);
+
+      if (!stores.length) {
+        tbody.innerHTML = `<tr><td colspan="3" class="muted">Список пуст — добавьте точку выше.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = stores.map(s => `
+        <tr>
+          <td><strong>${escapeHtml(s.name)}</strong></td>
+          <td>${escapeHtml(s.addr)}</td>
+          <td><button class="danger" data-del="${escapeHtml(s.id)}" type="button">Удалить</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderAll() {
+      renderTable();
+      renderHistory();
+    }
+
+    document.getElementById("addForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nameEl = document.getElementById("nameInput");
+      const addrEl = document.getElementById("addrInput");
+      const name = nameEl.value.trim();
+      const addr = addrEl.value.trim();
+      if (!name || !addr) return;
+
+      stores.push({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        name,
+        addr
+      });
+      saveStores(stores);
+      nameEl.value = "";
+      addrEl.value = "";
+      nameEl.focus();
+      renderAll();
+    });
+
+    document.getElementById("tbody").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-del]");
+      if (!btn) return;
+      const id = btn.getAttribute("data-del");
+      stores = stores.filter(s => s.id !== id);
+      recent = recent.filter(x => x !== id);
+      saveStores(stores);
+      saveRecent(recent);
+      renderAll();
+    });
+
+    document.getElementById("spinBtn").addEventListener("click", () => {
+      const out = document.getElementById("result");
+      if (!stores.length) {
+        out.innerHTML = `<span class="muted">Сначала добавьте хотя бы одну точку.</span>`;
+        return;
+      }
+
+      const filtered = stores.filter(s => !recent.includes(s.id));
+      const pool = filtered.length ? filtered : stores;
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+
+      recent = [...recent.filter(id => id !== chosen.id), chosen.id].slice(-COOLDOWN);
+      saveRecent(recent);
+
+      const mapUrl = `https://yandex.ru/maps/?text=${encodeURIComponent("Пятёрочка " + chosen.addr)}`;
+      out.innerHTML = `
+        <div class="pick-title">${escapeHtml(chosen.name)}</div>
+        <div>${escapeHtml(chosen.addr)}</div>
+        <div style="margin-top: 8px;"><a href="${mapUrl}" target="_blank" rel="noopener">Открыть в Яндекс Картах</a></div>
+      `;
+      renderHistory();
+    });
+
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      recent = [];
+      saveRecent(recent);
+      renderHistory();
+    });
+
+    const ioArea = document.getElementById("ioArea");
+    const importActions = document.getElementById("importActions");
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      ioArea.style.display = "block";
+      importActions.style.display = "none";
+      ioArea.value = JSON.stringify(stores, null, 2);
+      ioArea.select();
+    });
+
+    document.getElementById("importToggleBtn").addEventListener("click", () => {
+      ioArea.style.display = "block";
+      importActions.style.display = "flex";
+      ioArea.value = "";
+      ioArea.focus();
+    });
+
+    document.getElementById("applyImportBtn").addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse(ioArea.value);
+        if (!Array.isArray(parsed)) throw new Error("Ожидался массив");
+        stores = parsed
+          .filter(x => x && typeof x.name === "string" && typeof x.addr === "string")
+          .map((x, idx) => ({
+            id: String(x.id || `imp-${Date.now()}-${idx}`),
+            name: x.name.trim(),
+            addr: x.addr.trim()
+          }))
+          .filter(x => x.name && x.addr);
+        recent = [];
+        saveStores(stores);
+        saveRecent(recent);
+        ioArea.style.display = "none";
+        importActions.style.display = "none";
+        renderAll();
+      } catch (err) {
+        alert("Некорректный JSON: " + err.message);
+      }
+    });
+
+    document.getElementById("resetDefaultBtn").addEventListener("click", () => {
+      stores = [...DEFAULT_STORES];
+      recent = [];
+      saveStores(stores);
+      saveRecent(recent);
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
 
